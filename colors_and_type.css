@@ -1,0 +1,359 @@
+/* ============================================================================
+   Agent Studio — Design System Foundations
+   colors_and_type.css
+
+   Conformed to DESIGN.md (version: alpha, "Agent Studio"). This file is the CSS
+   implementation of the token frontmatter in DESIGN.md — the DESIGN.md is the
+   normative source; these are its runtime values.
+
+   Identity: enterprise, dense, trustworthy. Built on JPMorgan's Salt Design
+   System with a Tailwind v4 utility layer. Near-monochrome neutral scale carries
+   the UI; color is reserved for state and emphasis.
+
+   ▲ DEVIATION FROM DESIGN.md (intentional, per product decision):
+     The interactive PRIMARY is BLUE, not the monochrome #2e2e2e in DESIGN.md.
+     Primary buttons, active toggles, links and focus all read blue. All other
+     tokens conform to DESIGN.md. Update DESIGN.md's `primary` token to match if
+     this becomes canonical.
+
+   Typography: Open Sans across the product (Salt default). JetBrains Mono for code.
+   Shape: softly rounded enterprise — radius scale from --radius (0.625rem / 10px).
+   Spacing: 4 / 8px rhythm. Depth: tonal layers, not drop shadows.
+
+   A COMPATIBILITY ALIASES block at the end maps the legacy Fusion/Salt token
+   names (--teal-500, --accent-bg, --radius-0, --space-100, --font-display, gray
+   ramp, …) onto the conformed values so existing preview cards keep working.
+   ============================================================================ */
+
+/* --- Webfonts -------------------------------------------------------------- */
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ========================================================================
+     1. COLOR — conformed to DESIGN.md `colors`
+     ======================================================================== */
+
+  /* ---- Neutral surface scale (light) ---- */
+  --background:        #ffffff;   /* primary canvas */
+  --foreground:        #1f1f1f;   /* near-black ink */
+  --surface:           #ffffff;   /* cards, panels */
+  --surface-muted:     #fafafa;   /* faint inset */
+  --surface-subtle:    #f5f5f5;   /* hover, active nav, chat bubbles, chips */
+  --border:            #e5e5e5;   /* soft separators */
+  --border-strong:     #b3b3b3;   /* emphasized dividers */
+
+  /* Neutral ramp (anchors the scale above; used by data viz & compat) */
+  --neutral-50:   #fafafa;
+  --neutral-100:  #f5f5f5;
+  --neutral-200:  #e5e5e5;
+  --neutral-300:  #d4d4d4;
+  --neutral-400:  #b3b3b3;
+  --neutral-500:  #8a8a8a;   /* muted-foreground */
+  --neutral-600:  #6b6b6b;
+  --neutral-700:  #4a4a4a;
+  --neutral-800:  #2e2e2e;
+  --neutral-900:  #1f1f1f;
+  --white: #ffffff;
+  --black: #1f1f1f;
+
+  /* ---- Brand / interactive — PRIMARY = BLUE (deviation, see header) ----
+     Exact Salt JPM-brand blue ramp (salt-theme-next foundations/color.css). */
+  --blue-50:   #f5fbff;
+  --blue-100:  #eaf6ff;
+  --blue-200:  #c7deff;
+  --blue-300:  #9abdf5;
+  --blue-400:  #669ce8;
+  --blue-500:  #0078cf;   /* PRIMARY — Salt JPM blue */
+  --blue-600:  #005ea6;   /* hover */
+  --blue-700:  #00457e;   /* active / pressed */
+  --blue-800:  #002d59;
+  --blue-900:  #001736;
+
+  --primary:              var(--blue-500);   /* primary buttons, active toggles, emphasis */
+  --primary-foreground:   #ffffff;
+  --primary-hover:        var(--blue-600);
+  --primary-active:       var(--blue-700);
+  --primary-subtle:       var(--blue-100);   /* selected tint, info wash */
+
+  --secondary:            #f5f5f5;
+  --secondary-foreground: #2e2e2e;
+  --muted:                #f5f5f5;
+  --muted-foreground:     #8a8a8a;   /* captions, metadata, timestamps, helper */
+  --accent:               #f5f5f5;   /* Salt/shadcn "accent" = subtle fill, not brand */
+  --accent-foreground:    #2e2e2e;
+  --ring:                 var(--blue-500);   /* focus ring */
+
+  /* ---- Semantic (state) — conformed to DESIGN.md ---- */
+  --destructive:   #d32f2f;   /* error, destructive, retry */
+  --positive:      #2e7d32;   /* success / positive value */
+  --warning:       #ed6c02;   /* caution */
+  --info:          #0288d1;   /* informational */
+  --destructive-subtle: #fdecea;
+  --positive-subtle:    #eaf3eb;
+  --warning-subtle:     #fdf0e3;
+  --info-subtle:        #e5f4fb;
+
+  /* ---- Charting (Highcharts / AG Grid metrics) ---- */
+  --chart-1:  #d95f3a;
+  --chart-2:  #3d8e8e;
+  --chart-3:  #2f4d66;
+  --chart-4:  #e8b94a;
+  --chart-5:  #e09a3d;
+
+  /* ---- Dark theme mirror (applied under .dark) ---- */
+  --background-dark:         #1f1f1f;
+  --foreground-dark:         #fafafa;
+  --surface-dark:            #2e2e2e;
+  --surface-subtle-dark:     #262626;
+  --border-dark:             #404040;
+  --primary-dark:            #66a3e8;   /* lightened Salt blue for dark surfaces */
+  --primary-foreground-dark: #001736;
+  --muted-foreground-dark:   #a3a3a3;
+
+  /* ========================================================================
+     2. TYPOGRAPHY — conformed to DESIGN.md `typography`
+     Open Sans across the product; JetBrains Mono for code.
+     ======================================================================== */
+  --font-sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --weight-regular:  400;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  /* Named text styles (size / line-height / weight / tracking) */
+  --headline-display-size: 32px; --headline-display-lh: 1.2;  --headline-display-weight: 600; --headline-display-ls: -0.01em;
+  --headline-lg-size: 24px;      --headline-lg-lh: 1.25; --headline-lg-weight: 600;
+  --headline-md-size: 20px;      --headline-md-lh: 1.3;  --headline-md-weight: 600;
+  --headline-sm-size: 16px;      --headline-sm-lh: 1.4;  --headline-sm-weight: 600;
+
+  --body-lg-size: 16px;          --body-lg-lh: 1.5;  --body-lg-weight: 400;
+  --body-md-size: 14px;          --body-md-lh: 1.5;  --body-md-weight: 400;   /* most common */
+  --body-sm-size: 12px;          --body-sm-lh: 1.45; --body-sm-weight: 400;
+
+  --label-lg-size: 14px;         --label-lg-lh: 1.25; --label-lg-weight: 600;
+  --label-md-size: 12px;         --label-md-lh: 1.25; --label-md-weight: 600; --label-md-ls: 0.02em;
+  --label-sm-size: 11px;         --label-sm-lh: 1.2;  --label-sm-weight: 600; --label-sm-ls: 0.04em;
+
+  --code-size: 13px;             --code-lh: 1.5;  --code-weight: 400;
+
+  /* ========================================================================
+     3. SHAPE — conformed to DESIGN.md `rounded` (from --radius: 0.625rem)
+     Softly rounded enterprise. Pick one dominant container radius per surface.
+     ======================================================================== */
+  --rounded-none: 0px;
+  --rounded-sm:   6px;     /* checkbox marks, small badges */
+  --rounded-md:   8px;     /* buttons, inputs, dropdowns, tabs */
+  --rounded-lg:   10px;    /* cards, panels, modals, chat bubbles */
+  --rounded-xl:   14px;    /* feature callouts, hero cards */
+  --rounded-full: 9999px;  /* chips, avatars, status dots, pills */
+
+  --border-width: 1px;
+  --border-width-strong: 2px;
+  --focus-ring-width: 2px;
+
+  /* ========================================================================
+     4. SPACING — conformed to DESIGN.md `spacing` (4 / 8px rhythm, base 16)
+     ======================================================================== */
+  --space-base: 16px;
+  --space-xxs:  2px;
+  --space-xs:   4px;
+  --space-sm:   8px;
+  --space-md:   16px;
+  --space-lg:   24px;
+  --space-xl:   32px;
+  --space-xxl:  48px;
+  --gutter:     16px;
+  --margin:     24px;
+
+  /* Product-specific layout dimensions (Claw / Fusion long-running agent screen) */
+  --nav-collapsed:   56px;
+  --nav-min:         260px;
+  --nav-default:     300px;
+  --nav-max:         400px;
+  --files-panel-min: 45%;
+  --files-panel-max: 80%;
+  --resize-handle:   6px;
+
+  /* ========================================================================
+     5. ELEVATION — tonal layers, not drop shadows (DESIGN.md "Elevation & Depth")
+     Shadows are NOT a product-level surface treatment; they signal only floating
+     overlays (dropdowns, dialogs), deferring to Salt's overlay shadows.
+     ======================================================================== */
+  --shadow-0: none;
+  --shadow-overlay:  0 2px 8px rgba(31, 31, 31, 0.12);   /* dropdowns, popovers */
+  --shadow-dialog:   0 12px 32px rgba(31, 31, 31, 0.18); /* dialogs, modals */
+  --z-modal: 10000;
+  --z-flyover: 10100;
+  --focus-ring: 0 0 0 var(--focus-ring-width) var(--ring);
+
+  /* Motion — restrained, functional. Ease-out for entrances; no bounce. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* ========================================================================
+     6. COMPATIBILITY ALIASES
+     Map legacy Fusion/Salt token names onto the conformed values so existing
+     preview cards and analysis docs keep rendering with the new identity.
+     ======================================================================== */
+  /* fonts */
+  --font-ui:      var(--font-sans);
+  --font-display: var(--font-sans);   /* no separate display face — Open Sans */
+
+  /* neutral ramp aliases */
+  --gray-100: var(--neutral-100); --gray-200: var(--neutral-200); --gray-300: var(--neutral-300);
+  --gray-400: var(--neutral-400); --gray-500: var(--neutral-500); --gray-600: var(--neutral-600);
+  --gray-700: var(--neutral-700); --gray-800: var(--neutral-800); --gray-900: var(--neutral-900);
+
+  /* legacy "teal" accent → conformed blue primary */
+  --teal-100: var(--blue-100); --teal-200: var(--blue-200); --teal-300: var(--blue-300);
+  --teal-400: var(--blue-400); --teal-500: var(--blue-500); --teal-600: var(--blue-600);
+  --teal-700: var(--blue-700); --teal-800: var(--blue-800); --teal-900: var(--blue-900);
+
+  /* status ramps (used by status/spectrum cards) */
+  --green-100: var(--positive-subtle);  --green-600: var(--positive); --green-700: #1f5d23;
+  --orange-100: var(--warning-subtle);  --orange-600: var(--warning); --orange-700: #b65300;
+  --red-100: var(--destructive-subtle); --red-500: var(--destructive); --red-600: #b71c1c; --red-700: #931515;
+  --blue-info-100: var(--info-subtle);
+
+  /* accent semantics */
+  --accent-fg:          var(--primary);
+  --accent-bg:          var(--primary);
+  --accent-bg-hover:    var(--primary-hover);
+  --accent-bg-active:   var(--primary-active);
+  --accent-bg-disabled: rgba(0, 120, 207, 0.4);
+  --accent-border:      var(--primary);
+  --accent-subtle-bg:   var(--primary-subtle);
+
+  /* text */
+  --text-primary:    var(--foreground);
+  --text-secondary:  var(--neutral-700);
+  --text-tertiary:   var(--muted-foreground);
+  --text-disabled:   var(--neutral-400);
+  --text-on-accent:  var(--primary-foreground);
+  --text-link:       var(--primary);
+  --text-link-hover: var(--primary-hover);
+
+  /* surfaces */
+  --bg-page:      var(--surface-subtle);
+  --bg-primary:   var(--surface);
+  --bg-secondary: var(--surface-muted);
+  --bg-tertiary:  var(--surface-subtle);
+  --bg-hover:     var(--surface-subtle);
+  --bg-selected:  var(--primary-subtle);
+  --bg-overlay:   rgba(31, 31, 31, 0.45);
+  --bg-marble:    var(--surface-muted);
+
+  /* borders */
+  --border-subtle:  var(--border);
+  --border-default: var(--border);
+  --border-focus:   var(--ring);
+
+  /* status semantic pairs */
+  --status-info-fg: var(--info);       --status-info-bg: var(--info-subtle);
+  --status-success-fg: var(--positive);--status-success-bg: var(--positive-subtle);
+  --status-warning-fg: var(--warning); --status-warning-bg: var(--warning-subtle);
+  --status-error-fg: var(--destructive);--status-error-bg: var(--destructive-subtle);
+  --value-positive: var(--positive);   --value-negative: var(--destructive);
+
+  /* categorical → chart palette */
+  --cat-cobalt: var(--chart-3); --cat-cider: var(--chart-1); --cat-aqua: var(--chart-2);
+  --cat-citrine: var(--chart-4); --cat-autumn: var(--chart-5);
+
+  /* radius aliases — legacy default (0) now maps to the rounded button radius */
+  --radius-0:   var(--rounded-md);
+  --radius-sm:  var(--rounded-sm);
+  --radius-md:  var(--rounded-md);
+  --radius-lg:  var(--rounded-lg);
+  --radius-pill: var(--rounded-full);
+  --radius-circle: 50%;
+
+  /* spacing aliases (legacy numeric scale) */
+  --space-25: 2px; --space-50: 4px; --space-75: 6px; --space-100: 8px; --space-150: 12px;
+  --space-200: 16px; --space-250: 20px; --space-300: 24px; --space-400: 32px;
+  --space-500: 40px; --space-600: 48px; --space-800: 64px;
+
+  /* elevation aliases */
+  --shadow-1: var(--shadow-overlay); --shadow-2: var(--shadow-overlay);
+  --shadow-3: var(--shadow-dialog);  --shadow-4: var(--shadow-dialog);
+
+  /* legacy type-scale aliases (map to conformed Open Sans scale) */
+  --display1-size: 32px; --display1-lh: 38px; --display1-weight: 600;
+  --display2-size: 24px; --display2-lh: 30px; --display2-weight: 600;
+  --display3-size: 20px; --display3-lh: 26px; --display3-weight: 600;
+  --h1-size: 24px; --h1-lh: 30px; --h1-weight: 600;
+  --h2-size: 20px; --h2-lh: 26px; --h2-weight: 600;
+  --h3-size: 16px; --h3-lh: 22px; --h3-weight: 600;
+  --h4-size: 14px; --h4-lh: 18px; --h4-weight: 600;
+  --body-size: 14px; --body-lh: 21px; --body-weight: 400;
+  --body-large-size: 16px; --body-large-lh: 24px;
+  --body-small-size: 12px; --body-small-lh: 17px;
+  --label-size: 14px; --label-lh: 18px; --label-weight: 600;
+  --action-size: 14px; --action-lh: 18px; --action-weight: 600;
+  --caption-size: 12px; --caption-lh: 16px;
+  --code-size-legacy: 13px; --code-lh-legacy: 20px;
+}
+
+/* Dark theme — token mirror (DESIGN.md `.dark`) */
+.dark {
+  --background:    var(--background-dark);
+  --foreground:    var(--foreground-dark);
+  --surface:       var(--surface-dark);
+  --surface-muted: #262626;
+  --surface-subtle: var(--surface-subtle-dark);
+  --border:        var(--border-dark);
+  --border-strong: #555;
+  --primary:       var(--primary-dark);
+  --primary-foreground: var(--primary-foreground-dark);
+  --muted-foreground: var(--muted-foreground-dark);
+  --secondary: #2e2e2e; --secondary-foreground: #fafafa;
+  --accent: #2e2e2e; --accent-foreground: #fafafa;
+}
+
+/* ============================================================================
+   ELEMENT & TYPE-STYLE DEFAULTS
+   ============================================================================ */
+body {
+  font-family: var(--font-sans);
+  font-size: var(--body-md-size);
+  line-height: var(--body-md-lh);
+  color: var(--foreground);
+  background: var(--background);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headlines — Open Sans 600 */
+.headline-display { font-family: var(--font-sans); font-size: var(--headline-display-size); line-height: var(--headline-display-lh); font-weight: var(--headline-display-weight); letter-spacing: var(--headline-display-ls); }
+.headline-lg, h1, .h1 { font-family: var(--font-sans); font-size: var(--headline-lg-size); line-height: var(--headline-lg-lh); font-weight: var(--headline-lg-weight); margin: 0; }
+.headline-md, h2, .h2 { font-family: var(--font-sans); font-size: var(--headline-md-size); line-height: var(--headline-md-lh); font-weight: var(--headline-md-weight); margin: 0; }
+.headline-sm, h3, .h3 { font-family: var(--font-sans); font-size: var(--headline-sm-size); line-height: var(--headline-sm-lh); font-weight: var(--headline-sm-weight); margin: 0; }
+h4, .h4 { font-family: var(--font-sans); font-size: var(--label-lg-size); line-height: var(--label-lg-lh); font-weight: 600; margin: 0; }
+
+/* legacy display/h aliases keep working */
+.display-1 { font-family: var(--font-sans); font-size: var(--headline-display-size); line-height: var(--headline-display-lh); font-weight: 600; letter-spacing: -0.01em; }
+.display-2 { font-family: var(--font-sans); font-size: var(--headline-lg-size); line-height: var(--headline-lg-lh); font-weight: 600; }
+.display-3 { font-family: var(--font-sans); font-size: var(--headline-md-size); line-height: var(--headline-md-lh); font-weight: 600; }
+
+/* Body */
+p, .body, .body-md { font-size: var(--body-md-size); line-height: var(--body-md-lh); }
+.body-lg, .body-large { font-size: var(--body-lg-size); line-height: var(--body-lg-lh); }
+.body-sm, .body-small { font-size: var(--body-sm-size); line-height: var(--body-sm-lh); }
+
+/* Labels — sentence/Title case (NOT all-caps; conformed away from Fusion) */
+.label, .label-lg { font-size: var(--label-lg-size); line-height: var(--label-lg-lh); font-weight: 600; }
+.label-md { font-size: var(--label-md-size); line-height: var(--label-md-lh); font-weight: 600; letter-spacing: var(--label-md-ls); }
+.label-sm { font-size: var(--label-sm-size); line-height: var(--label-sm-lh); font-weight: 600; letter-spacing: var(--label-sm-ls); }
+.caption { font-size: var(--body-sm-size); line-height: 16px; color: var(--muted-foreground); }
+
+/* Button label style — conformed: sentence case, no uppercase */
+.action-label { font-size: var(--label-lg-size); line-height: var(--label-lg-lh); font-weight: 600; }
+
+/* Monospace */
+code, .code, .mono { font-family: var(--font-mono); font-size: var(--code-size); line-height: var(--code-lh); }
+.tabular-nums { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+
+a, .link { color: var(--text-link); text-decoration: none; }
+a:hover, .link:hover { color: var(--text-link-hover); text-decoration: underline; }

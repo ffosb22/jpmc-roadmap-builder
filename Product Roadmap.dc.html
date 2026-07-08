@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="colors_and_type.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-subtle); }
+  .rm-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+  .rm-scroll::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 9999px; }
+  .rm-scroll::-webkit-scrollbar-track { background: transparent; }
+  .rm-print-only { display: none; }
+  .rm-tl-scroll { max-height: 74vh; overflow: auto; }
+  .rm-tl-head { position: sticky; top: 0; z-index: 6; }
+  @media print {
+    @page { size: landscape; margin: 0.45in; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff !important; }
+    .rm-noprint { display: none !important; }
+    .rm-sticky { position: static !important; }
+    .rm-scroll { overflow: visible !important; }
+    .rm-tl-scroll { max-height: none !important; overflow: visible !important; }
+    .rm-wide { min-width: 0 !important; }
+    .rm-board { flex-wrap: wrap !important; }
+    .rm-print-only { display: flex !important; }
+    tr, .rm-card, .rm-tl-group { break-inside: avoid; }
+  }
+</style>
+</helmet>
+
+<div style="min-height:100vh;font-family:var(--font-sans);color:var(--foreground);display:flex;flex-direction:column;">
+
+  <!-- ============ HEADER ============ -->
+  <div class="rm-sticky" style="background:var(--surface);border-bottom:1px solid var(--border);padding:20px 28px 0;position:sticky;top:0;z-index:20;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:26px;height:26px;border-radius:7px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;">R</div>
+          <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.01em;margin:0;">Product Roadmap</h1>
+          <span style="font-size:12px;font-weight:600;color:var(--muted-foreground);background:var(--surface-subtle);border:1px solid var(--border);padding:3px 9px;border-radius:9999px;">{{ periodLabel }}</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted-foreground);margin-top:6px;">Metadata Platform · Services &amp; UI · updated {{ updatedLabel }}</div>
+      </div>
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
+        <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:64px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="width:8px;height:8px;border-radius:9999px;background:{{ s.color }};"></span>
+              <span style="font-size:20px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;">{{ s.value }}</span>
+            </div>
+            <span style="font-size:11px;color:var(--muted-foreground);font-weight:600;">{{ s.label }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- View tabs + export -->
+    <div style="display:flex;gap:2px;margin-top:18px;align-items:center;">
+      <div class="rm-noprint" style="display:flex;gap:2px;">
+        <sc-for list="{{ viewTabs }}" as="t" hint-placeholder-count="3">
+          <button onClick="{{ t.on }}" style="{{ t.style }}">
+            <span style="display:inline-flex;">{{ t.icon }}</span>{{ t.label }}
+          </button>
+        </sc-for>
+      </div>
+      <div class="rm-print-only" style="align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-secondary);">{{ printSubtitle }}</div>
+      <div style="flex:1;"></div>
+      <input type="file" accept=".csv,text/csv" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none;" />
+      <button class="rm-noprint" onClick="{{ downloadTemplate }}" style="font-family:var(--font-sans);font-size:12px;font-weight:600;cursor:pointer;background:none;border:none;color:var(--text-link);padding:8px 4px;margin-bottom:6px;">CSV template</button>
+      <button class="rm-noprint" onClick="{{ importClick }}" style="display:inline-flex;align-items:center;gap:7px;font-family:var(--font-sans);font-size:13px;font-weight:600;cursor:pointer;padding:8px 14px;margin-bottom:6px;border-radius:8px;border:none;background:var(--primary);color:#fff;">
+        <span style="font-size:13px;">⭱</span>Import CSV
+      </button>
+      <button class="rm-noprint" onClick="{{ printPdf }}" style="display:inline-flex;align-items:center;gap:7px;font-family:var(--font-sans);font-size:13px;font-weight:600;cursor:pointer;padding:8px 14px;margin-bottom:6px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);">
+        <span style="font-size:13px;">⭳</span>Export PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ FILTER BAR ============ -->
+  <div class="rm-sticky" style="background:var(--surface);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;z-index:15;">
+    <div style="display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;flex:1;min-width:0;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;">Area</span>
+      <div style="display:flex;gap:6px;">
+        <sc-for list="{{ areaChips }}" as="c" hint-placeholder-count="2">
+          <button onClick="{{ c.on }}" style="{{ c.style }}">
+            <span style="width:7px;height:7px;border-radius:9999px;background:{{ c.dot }};"></span>{{ c.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width:1px;height:20px;background:var(--border);"></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;">Product</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <sc-for list="{{ productChips }}" as="c" hint-placeholder-count="4">
+          <button onClick="{{ c.on }}" style="{{ c.style }}">
+            <span style="width:7px;height:7px;border-radius:9999px;background:{{ c.dot }};"></span>{{ c.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width:1px;height:20px;background:var(--border);"></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;">Category</span>
+      <div style="display:flex;gap:6px;">
+        <sc-for list="{{ catChips }}" as="c" hint-placeholder-count="2">
+          <button onClick="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width:1px;height:20px;background:var(--border);"></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;">Status</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <sc-for list="{{ statusChips }}" as="c" hint-placeholder-count="4">
+          <button onClick="{{ c.on }}" style="{{ c.style }}">
+            <span style="width:7px;height:7px;border-radius:9999px;background:{{ c.dot }};"></span>{{ c.label }}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+      <select value="{{ owner }}" onChange="{{ onOwner }}" style="font-family:var(--font-sans);font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;outline:none;color:var(--foreground);background:var(--background);cursor:pointer;max-width:150px;">
+        <sc-for list="{{ ownerOptions }}" as="o" hint-placeholder-count="3">
+          <option value="{{ o.value }}">{{ o.label }}</option>
+        </sc-for>
+      </select>
+      <input value="{{ q }}" onInput="{{ onSearch }}" placeholder="Search scope or FCDO…" style="font-family:var(--font-sans);font-size:13px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;width:190px;outline:none;color:var(--foreground);background:var(--background);" />
+      <button onClick="{{ clearFilters }}" style="font-family:var(--font-sans);font-size:12px;font-weight:600;color:{{ clearColor }};background:none;border:none;cursor:pointer;padding:6px 4px;white-space:nowrap;">Clear filters</button>
+    </div>
+  </div>
+
+  <!-- ============ BODY ============ -->
+  <div style="flex:1;padding:24px 28px 60px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <span style="font-size:13px;color:var(--muted-foreground);">Showing <strong style="color:var(--foreground);">{{ shownCount }}</strong> of {{ totalCount }} scope items</span>
+      <span style="width:1px;height:14px;background:var(--border);"></span>
+      <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:{{ sourceColor }};background:{{ sourceBg }};border:1px solid {{ sourceBorder }};padding:3px 9px;border-radius:9999px;">
+        <span style="font-size:9px;">{{ sourceIcon }}</span>{{ dataSource }}
+      </span>
+      <sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}">
+        <span class="rm-noprint" onClick="{{ resetData }}" style="font-size:12px;font-weight:600;color:var(--primary);cursor:pointer;">Reset to sample</span>
+      </sc-if>
+      <span style="flex:1;"></span>
+      <sc-if value="{{ isTimeline }}" hint-placeholder-val="{{ true }}">
+        <div class="rm-noprint" style="display:inline-flex;align-items:center;gap:2px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:9px;padding:2px;">
+          <sc-for list="{{ axisTabs }}" as="t" hint-placeholder-count="2">
+            <button onClick="{{ t.on }}" style="{{ t.style }}">{{ t.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showCollapse }}" hint-placeholder-val="{{ true }}">
+        <button class="rm-noprint" onClick="{{ collapseAll }}" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--font-sans);font-size:12px;font-weight:600;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 11px;cursor:pointer;">
+          <span style="font-size:13px;line-height:1;">{{ collapseAllIcon }}</span>{{ collapseAllLabel }}
+        </button>
+      </sc-if>
+    </div>
+
+    <!-- ===== TIMELINE VIEW ===== -->
+    <sc-if value="{{ isTimeline }}" hint-placeholder-val="{{ true }}">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+      <div class="rm-scroll rm-tl-scroll">
+        <div class="rm-wide" style="min-width:{{ timelineMinWidth }};">
+          <!-- axis header -->
+          <div class="rm-tl-head" style="display:flex;border-bottom:1px solid var(--border);background:var(--surface-muted);">
+            <div style="width:300px;min-width:300px;padding:10px 16px;font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;border-right:1px solid var(--border);">Scope item</div>
+            <div style="flex:1;display:flex;">
+              <sc-for list="{{ months }}" as="m" hint-placeholder-count="13">
+                <div style="{{ m.headStyle }}">
+                  <span style="font-size:11px;font-weight:700;color:{{ m.labelColor }};">{{ m.label }}</span>
+                  <span style="font-size:9px;color:var(--muted-foreground);">{{ m.sub }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <!-- grouped rows -->
+          <sc-for list="{{ timelineAreas }}" as="a" hint-placeholder-count="2">
+            <div class="rm-tl-group">
+              <div onClick="{{ a.onToggle }}" style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:{{ a.bandBg }};border-top:2px solid {{ a.accent }};border-bottom:1px solid var(--border);cursor:pointer;">
+                <span style="font-size:11px;color:{{ a.accent }};width:12px;">{{ a.chevron }}</span>
+                <span style="font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:{{ a.accent }};">{{ a.area }}</span>
+                <span style="font-size:11px;color:var(--muted-foreground);">{{ a.count }}</span>
+              </div>
+              <sc-if value="{{ a.open }}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{ a.productGroups }}" as="g" hint-placeholder-count="2">
+              <div onClick="{{ g.onToggle }}" style="display:flex;align-items:center;gap:8px;padding:7px 16px 7px 28px;background:var(--surface-subtle);border-bottom:1px solid var(--border);cursor:pointer;">
+                <span style="font-size:10px;color:var(--muted-foreground);width:10px;">{{ g.chevron }}</span>
+                <span style="width:9px;height:9px;border-radius:9999px;background:{{ g.dot }};"></span>
+                <span style="font-size:13px;font-weight:700;">{{ g.product }}</span>
+                <span style="font-size:11px;color:var(--muted-foreground);">{{ g.count }}</span>
+              </div>
+              <sc-if value="{{ g.open }}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+                <div style="display:flex;border-bottom:1px solid var(--border);align-items:stretch;">
+                  <div style="width:300px;min-width:300px;padding:10px 16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px;">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span style="{{ r.catStyle }}">{{ r.category }}</span>
+                      <sc-if value="{{ r.hasFcdo }}" hint-placeholder-val="{{ false }}">
+                        <span title="{{ r.fcdoTitle }}" style="font-size:9px;font-weight:700;color:var(--primary-active);background:var(--primary-subtle);border:1px solid var(--blue-200);padding:1px 5px;border-radius:9999px;">{{ r.fcdoId }}</span>
+                      </sc-if>
+                    </div>
+                    <span style="font-size:13px;font-weight:600;line-height:1.3;">{{ r.scope }}</span>
+                    <sc-if value="{{ r.hasOwner }}" hint-placeholder-val="{{ false }}">
+                      <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted-foreground);"><span style="width:15px;height:15px;border-radius:9999px;background:var(--surface-subtle);border:1px solid var(--border);font-size:8px;font-weight:700;color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center;">{{ r.ownerInitials }}</span>{{ r.owner }}</span>
+                    </sc-if>
+                  </div>
+                  <div style="flex:1;position:relative;min-height:44px;">
+                    <!-- gridlines -->
+                    <div style="position:absolute;inset:0;display:flex;pointer-events:none;">
+                      <sc-for list="{{ months }}" as="m" hint-placeholder-count="13">
+                        <div style="{{ m.gridStyle }}"></div>
+                      </sc-for>
+                    </div>
+                    <!-- today line -->
+                    <div style="{{ todayStyle }}"></div>
+                    <!-- bar -->
+                    <div onMouseEnter="{{ r.onBarEnter }}" onMouseMove="{{ r.onBarMove }}" onMouseLeave="{{ r.onBarLeave }}" style="{{ r.barStyle }}"></div>
+                    <!-- markers -->
+                    <sc-for list="{{ r.markers }}" as="mk" hint-placeholder-count="2">
+                      <div onMouseEnter="{{ mk.onEnter }}" onMouseMove="{{ mk.onMove }}" onMouseLeave="{{ mk.onLeave }}" style="{{ mk.style }}"></div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+              </sc-if>
+              </sc-for>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+    <!-- legend -->
+    <div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;padding:0 4px;align-items:center;">
+      <span style="font-size:11px;font-weight:700;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.04em;">Legend</span>
+      <sc-for list="{{ statusLegend }}" as="l" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;gap:6px;"><span style="width:22px;height:8px;border-radius:9999px;background:{{ l.color }};"></span><span style="font-size:12px;color:var(--text-secondary);">{{ l.label }}</span></div>
+      </sc-for>
+      <div style="width:1px;height:16px;background:var(--border);"></div>
+      <div style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;background:#fff;border:2px solid var(--neutral-500);transform:rotate(45deg);"></span><span style="font-size:12px;color:var(--text-secondary);">UAT</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;background:#fff;border:2px solid var(--info);transform:rotate(45deg);"></span><span style="font-size:12px;color:var(--text-secondary);">User feedback</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><span style="width:11px;height:11px;border-radius:9999px;background:var(--foreground);border:2px solid #fff;box-shadow:0 0 0 1px var(--foreground);"></span><span style="font-size:12px;color:var(--text-secondary);">Production</span></div>
+    </div>
+    </sc-if>
+
+    <!-- ===== BOARD VIEW ===== -->
+    <sc-if value="{{ isBoard }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:22px;">
+      <sc-for list="{{ boardAreas }}" as="a" hint-placeholder-count="2">
+        <div class="rm-tl-group">
+          <div onClick="{{ a.onToggle }}" style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid {{ a.accent }};cursor:pointer;">
+            <span style="font-size:12px;color:{{ a.accent }};width:12px;">{{ a.chevron }}</span>
+            <span style="font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:{{ a.accent }};">{{ a.area }}</span>
+            <span style="font-size:11px;font-weight:600;color:var(--muted-foreground);background:var(--surface-subtle);padding:1px 8px;border-radius:9999px;">{{ a.count }}</span>
+          </div>
+          <sc-if value="{{ a.open }}" hint-placeholder-val="{{ true }}">
+          <div class="rm-scroll rm-board" style="display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;align-items:flex-start;">
+            <sc-for list="{{ a.productGroups }}" as="g" hint-placeholder-count="3">
+              <div style="min-width:288px;width:288px;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:8px;padding:0 4px 10px;">
+                  <span style="width:10px;height:10px;border-radius:9999px;background:{{ g.dot }};"></span>
+                  <span style="font-size:14px;font-weight:700;">{{ g.product }}</span>
+                  <span style="font-size:11px;font-weight:600;color:var(--muted-foreground);background:var(--surface-subtle);padding:1px 8px;border-radius:9999px;">{{ g.count }}</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+                    <div class="rm-card" style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;border-left:3px solid {{ r.statusBar }};">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span style="{{ r.catStyle }}">{{ r.category }}</span>
+                        <span style="{{ r.statusPill }}"><span style="width:6px;height:6px;border-radius:9999px;background:{{ r.statusBar }};"></span>{{ r.status }}</span>
+                      </div>
+                      <span style="font-size:13px;font-weight:600;line-height:1.35;">{{ r.scope }}</span>
+                      <sc-if value="{{ r.hasOwner }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;align-items:center;gap:6px;"><span style="width:18px;height:18px;border-radius:9999px;background:var(--surface-subtle);border:1px solid var(--border);font-size:9px;font-weight:700;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;">{{ r.ownerInitials }}</span><span style="font-size:11px;color:var(--text-secondary);font-weight:600;">{{ r.owner }}</span></div>
+                      </sc-if>
+                      <sc-if value="{{ r.hasFcdo }}" hint-placeholder-val="{{ false }}">
+                        <div style="font-size:11px;color:var(--primary-active);background:var(--primary-subtle);border:1px solid var(--blue-200);padding:4px 8px;border-radius:6px;line-height:1.3;">
+                          <strong>{{ r.fcdoId }}</strong> · {{ r.fcdoTitle }}
+                        </div>
+                      </sc-if>
+                      <div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:10px;">
+                        <sc-for list="{{ r.dateRows }}" as="d" hint-placeholder-count="4">
+                          <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;">
+                            <span style="color:var(--muted-foreground);font-weight:600;">{{ d.label }}</span>
+                            <span style="{{ d.valStyle }}" title="{{ d.title }}">{{ d.value }}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+
+    <!-- ===== TABLE VIEW ===== -->
+    <sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+      <div class="rm-scroll" style="overflow-x:auto;">
+        <table class="rm-wide" style="border-collapse:collapse;width:100%;min-width:960px;font-size:13px;">
+          <thead>
+            <tr style="background:var(--surface-muted);">
+              <sc-for list="{{ columns }}" as="c" hint-placeholder-count="8">
+                <th onClick="{{ c.on }}" style="{{ c.style }}">
+                  <span style="display:inline-flex;align-items:center;gap:4px;">{{ c.label }}<span style="color:var(--primary);font-size:10px;">{{ c.arrow }}</span></span>
+                </th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ tableRows }}" as="r" hint-placeholder-count="10">
+              <tr style="border-top:1px solid var(--border);">
+                <td style="padding:10px 14px;white-space:nowrap;color:var(--text-secondary);font-weight:600;">{{ r.area }}</td>
+                <td style="padding:10px 14px;white-space:nowrap;">
+                  <span style="display:inline-flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:9999px;background:{{ r.dot }};"></span><span style="font-weight:600;">{{ r.product }}</span></span>
+                </td>
+                <td style="padding:10px 14px;"><span style="{{ r.catStyle }}">{{ r.category }}</span></td>
+                <td style="padding:10px 14px;max-width:280px;">{{ r.scope }}</td>
+                <td style="padding:10px 14px;white-space:nowrap;">
+                  <sc-if value="{{ r.hasOwner }}" hint-placeholder-val="{{ false }}">
+                    <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:20px;height:20px;border-radius:9999px;background:var(--surface-subtle);border:1px solid var(--border);font-size:9px;font-weight:700;color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center;">{{ r.ownerInitials }}</span>{{ r.owner }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.noOwner }}" hint-placeholder-val="{{ true }}"><span style="color:var(--neutral-300);">—</span></sc-if>
+                </td>
+                <td style="padding:10px 14px;white-space:nowrap;">
+                  <sc-if value="{{ r.hasFcdo }}" hint-placeholder-val="{{ false }}">
+                    <span title="{{ r.fcdoTitle }}" style="font-size:11px;font-weight:600;color:var(--primary-active);background:var(--primary-subtle);border:1px solid var(--blue-200);padding:2px 7px;border-radius:9999px;">{{ r.fcdoId }}</span>
+                  </sc-if>
+                  <sc-if value="{{ r.noFcdo }}" hint-placeholder-val="{{ true }}">
+                    <span style="color:var(--neutral-300);">—</span>
+                  </sc-if>
+                </td>
+                <td title="{{ r.protoTitle }}" style="padding:10px 14px;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums;">{{ r.protoDate }}</td>
+                <td title="{{ r.uatTitle }}" style="padding:10px 14px;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums;">{{ r.uatDate }}</td>
+                <td title="{{ r.feedbackTitle }}" style="padding:10px 14px;white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums;">{{ r.feedbackDate }}</td>
+                <td title="{{ r.prodTitle }}" style="padding:10px 14px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;">{{ r.prodDate }}</td>
+                <td style="padding:10px 14px;white-space:nowrap;"><span style="{{ r.statusPill }}"><span style="width:6px;height:6px;border-radius:9999px;background:{{ r.statusBar }};"></span>{{ r.status }}</span></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="text-align:center;padding:60px 20px;color:var(--muted-foreground);font-size:14px;">No scope items match these filters. <span onClick="{{ clearFilters }}" style="color:var(--primary);cursor:pointer;font-weight:600;">Clear filters</span></div>
+    </sc-if>
+  </div>
+
+  <!-- ============ HOVER TOOLTIP ============ -->
+  <sc-if value="{{ hasTip }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ tipStyle }}">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;">
+        <span style="width:9px;height:9px;border-radius:2px;background:{{ tip.accent }};transform:rotate(45deg);"></span>
+        <span style="font-size:12px;font-weight:700;">{{ tip.title }}</span>
+      </div>
+      <sc-for list="{{ tip.rows }}" as="tr" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:11px;line-height:1.7;white-space:nowrap;">
+          <span style="color:var(--muted-foreground);">{{ tr.k }}</span>
+          <span style="font-weight:600;font-variant-numeric:tabular-nums;">{{ tr.v }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  // ============================================================
+  //  ROADMAP DATA
+  //  Two ways to load data:
+  //   1) Click "Import CSV" in the header — headers are auto-matched to the
+  //      fields below (Area, Category, Product, Scope Item, FCDO Ask ID,
+  //      FCDO Ask Title, Product / Design Date, UAT Date, User Feedback Date,
+  //      Production Date, Status). Dates accept YYYY-MM-DD or M/D/YYYY.
+  //      Imported data persists in the browser; "Reset to sample" clears it.
+  //      Use "CSV template" to download a correctly-formatted starter file.
+  //   2) Or hard-code the default set here (shown until a CSV is imported).
+  //  Columns map 1:1 to your Excel:
+  //    category  : "Services" | "UI"
+  //    product   : e.g. "Lineage", "Knowledge Graph", "Search", "Catalog"
+  //                (each product maps to a top-level AREA via PRODUCT_AREA below:
+  //                 "Unified Discovery" or "Core Services" — edit that map to re-assign)
+  //    scope     : Scope Item
+  //    fcdoId    : Firmwide CDO ask ID   (omit / "" if none)
+  //    fcdoTitle : Firmwide CDO ask title
+  //    proto     : Product / Design (prototype) date  "YYYY-MM-DD"  (or an assignee string if very early)
+  //    uat       : UAT date
+  //    feedback  : User Feedback date
+  //    production: Production (release) date  — the key date
+  //    status    : "Not started" | "In progress" | "At risk" | "Done"
+  // ============================================================
+  DATA = [
+    {"category":"Services","product":"Search","scope":"Semantic search ranking model","owner":"A. Rivera","fcdoId":"FCDO-1155","fcdoTitle":"Natural-language data discovery","proto":"2026-01-20","uat":"2026-03-25","feedback":"2026-04-30","production":"2026-05-31","status":"Done"},
+    {"category":"UI","product":"Search","scope":"Unified search results experience","owner":"M. Chen","fcdoId":"FCDO-1155","fcdoTitle":"Natural-language data discovery","proto":"2026-05-01","uat":"2026-07-30","feedback":"2026-08-25","production":"2026-09-30","status":"In progress"},
+    {"category":"UI","product":"Search","scope":"Saved searches & alerting","owner":"S. Patel","fcdoId":"","fcdoTitle":"","proto":"2026-10-01","uat":"2026-12-05","feedback":"2027-01-15","production":"2027-02-28","status":"Not started"},
+    {"category":"Services","product":"Search","scope":"Query autocomplete service","owner":"A. Rivera","fcdoId":"","fcdoTitle":"","proto":"2026-04-15","uat":"2026-06-20","feedback":"2026-07-15","production":"2026-08-31","status":"In progress"},
+    {"category":"UI","product":"Search","scope":"Faceted filter sidebar","owner":"M. Chen","fcdoId":"","fcdoTitle":"","proto":"2026-09-01","uat":"2026-11-10","feedback":"2026-12-05","production":"2027-01-31","status":"Not started"},
+    {"category":"Services","product":"Search","scope":"Search relevance feedback loop","owner":"R. Kim","fcdoId":"FCDO-1210","fcdoTitle":"Search relevance transparency","proto":"2026-11-15","uat":"2027-01-20","feedback":"2027-02-25","production":"2027-03-31","status":"Not started"},
+    {"category":"UI","product":"Search","scope":"Recent & trending searches","owner":"M. Chen","fcdoId":"","fcdoTitle":"","proto":"2026-02-10","uat":"2026-04-15","feedback":"2026-05-10","production":"2026-06-15","status":"Done"},
+    {"category":"Services","product":"Search","scope":"Vector index infrastructure","owner":"D. Feld","fcdoId":"","fcdoTitle":"","proto":"2026-03-01","uat":"2026-06-01","feedback":"2026-07-01","production":"2026-08-15","status":"At risk"},
+    {"category":"UI","product":"Search","scope":"Search analytics dashboard","owner":"C. Duarte","fcdoId":"","fcdoTitle":"","proto":"2026-12-01","uat":"2027-02-15","feedback":"2027-03-20","production":"2027-04-30","status":"Not started"},
+    {"category":"Services","product":"Catalog","scope":"Automated metadata harvesting jobs","owner":"P. Ng","fcdoId":"FCDO-0921","fcdoTitle":"Complete catalog coverage mandate","proto":"2026-02-01","uat":"2026-05-10","feedback":"2026-06-05","production":"2026-07-15","status":"Done"},
+    {"category":"UI","product":"Catalog","scope":"Data product detail & certification page","owner":"L. Novak","fcdoId":"FCDO-0921","fcdoTitle":"Complete catalog coverage mandate","proto":"2026-06-15","uat":"2026-09-20","feedback":"2026-10-15","production":"2026-11-30","status":"At risk"},
+    {"category":"UI","product":"Catalog","scope":"Bulk steward review & approval workflow","owner":"L. Novak","fcdoId":"","fcdoTitle":"","proto":"2026-11-01","uat":"2027-02-10","feedback":"2027-03-15","production":"2027-04-30","status":"Not started"},
+    {"category":"Services","product":"Catalog","scope":"Glossary & business-term service","owner":"P. Ng","fcdoId":"","fcdoTitle":"","proto":"2026-05-15","uat":"2026-08-10","feedback":"2026-09-05","production":"2026-10-15","status":"In progress"},
+    {"category":"UI","product":"Catalog","scope":"Data quality scorecard panel","owner":"T. Alvarez","fcdoId":"","fcdoTitle":"","proto":"2026-09-15","uat":"2026-11-20","feedback":"2026-12-15","production":"2027-01-31","status":"Not started"},
+    {"category":"Services","product":"Catalog","scope":"Tag & classification engine","owner":"R. Kim","fcdoId":"FCDO-1188","fcdoTitle":"Firmwide tagging standard","proto":"2026-04-01","uat":"2026-07-05","feedback":"2026-08-01","production":"2026-09-15","status":"In progress"},
+    {"category":"UI","product":"Catalog","scope":"Catalog home & browse redesign","owner":"L. Novak","fcdoId":"","fcdoTitle":"","proto":"2026-01-15","uat":"2026-03-20","feedback":"2026-04-10","production":"2026-05-15","status":"Done"},
+    {"category":"Services","product":"Catalog","scope":"Ownership & stewardship sync","owner":"P. Ng","fcdoId":"","fcdoTitle":"","proto":"2026-10-15","uat":"2026-12-20","feedback":"2027-01-25","production":"2027-02-28","status":"Not started"},
+    {"category":"UI","product":"Catalog","scope":"Certification request workflow","owner":"T. Alvarez","fcdoId":"","fcdoTitle":"","proto":"2026-12-10","uat":"2027-02-20","feedback":"2027-03-25","production":"2027-04-30","status":"Not started"},
+    {"category":"Services","product":"Knowledge Graph","scope":"Entity resolution service v2","owner":"D. Feld","fcdoId":"FCDO-0987","fcdoTitle":"Unified entity model across LOBs","proto":"2026-03-01","uat":"2026-06-15","feedback":"2026-07-20","production":"2026-08-31","status":"At risk"},
+    {"category":"Services","product":"Knowledge Graph","scope":"Graph query federation layer","owner":"D. Feld","fcdoId":"","fcdoTitle":"","proto":"2026-06-01","uat":"2026-09-15","feedback":"2026-10-20","production":"2026-11-30","status":"In progress"},
+    {"category":"UI","product":"Knowledge Graph","scope":"Relationship browser & node inspector","owner":"J. Okafor","fcdoId":"","fcdoTitle":"","proto":"2026-09-15","uat":"2027-01-20","feedback":"2027-02-28","production":"2027-03-31","status":"Not started"},
+    {"category":"Services","product":"Knowledge Graph","scope":"Ontology management API","owner":"R. Kim","fcdoId":"","fcdoTitle":"","proto":"2026-05-01","uat":"2026-08-01","feedback":"2026-09-01","production":"2026-10-15","status":"In progress"},
+    {"category":"UI","product":"Knowledge Graph","scope":"Graph exploration canvas","owner":"J. Okafor","fcdoId":"","fcdoTitle":"","proto":"2026-10-01","uat":"2026-12-10","feedback":"2027-01-20","production":"2027-02-28","status":"Not started"},
+    {"category":"Services","product":"Knowledge Graph","scope":"Inference & link prediction","owner":"D. Feld","fcdoId":"","fcdoTitle":"","proto":"2026-11-01","uat":"2027-01-15","feedback":"2027-02-20","production":"2027-03-31","status":"Not started"},
+    {"category":"UI","product":"Knowledge Graph","scope":"Entity profile pages","owner":"J. Okafor","fcdoId":"","fcdoTitle":"","proto":"2026-07-01","uat":"2026-09-25","feedback":"2026-10-25","production":"2026-12-15","status":"In progress"},
+    {"category":"Services","product":"Knowledge Graph","scope":"Graph data ingestion pipeline","owner":"R. Kim","fcdoId":"FCDO-0987","fcdoTitle":"Unified entity model across LOBs","proto":"2026-02-01","uat":"2026-04-20","feedback":"2026-05-20","production":"2026-06-30","status":"Done"},
+    {"category":"UI","product":"Knowledge Graph","scope":"Saved graph views","owner":"C. Duarte","fcdoId":"","fcdoTitle":"","proto":"2026-12-01","uat":"2027-02-10","feedback":"2027-03-15","production":"2027-04-30","status":"Not started"},
+    {"category":"Services","product":"Lineage","scope":"Column-level lineage ingestion API","owner":"A. Rivera","fcdoId":"FCDO-1042","fcdoTitle":"End-to-end lineage for regulated data","proto":"2026-02-15","uat":"2026-04-20","feedback":"2026-05-15","production":"2026-06-30","status":"Done"},
+    {"category":"UI","product":"Lineage","scope":"Interactive lineage graph explorer","owner":"T. Alvarez","fcdoId":"FCDO-1042","fcdoTitle":"End-to-end lineage for regulated data","proto":"2026-04-10","uat":"2026-07-15","feedback":"2026-08-20","production":"2026-09-30","status":"In progress"},
+    {"category":"UI","product":"Lineage","scope":"Impact-analysis side panel","owner":"T. Alvarez","fcdoId":"","fcdoTitle":"","proto":"2026-08-01","uat":"2026-10-10","feedback":"2026-11-05","production":"2026-12-15","status":"Not started"},
+    {"category":"Services","product":"Lineage","scope":"Cross-system lineage stitching","owner":"A. Rivera","fcdoId":"","fcdoTitle":"","proto":"2026-05-01","uat":"2026-08-05","feedback":"2026-09-01","production":"2026-10-31","status":"In progress"},
+    {"category":"UI","product":"Lineage","scope":"Lineage diff & versioning view","owner":"S. Patel","fcdoId":"","fcdoTitle":"","proto":"2026-09-01","uat":"2026-11-15","feedback":"2026-12-10","production":"2027-01-31","status":"Not started"},
+    {"category":"Services","product":"Lineage","scope":"Real-time lineage capture agent","owner":"D. Feld","fcdoId":"FCDO-1042","fcdoTitle":"End-to-end lineage for regulated data","proto":"2026-06-01","uat":"2026-09-10","feedback":"2026-10-05","production":"2026-11-15","status":"At risk"},
+    {"category":"UI","product":"Lineage","scope":"Lineage export & reporting","owner":"S. Patel","fcdoId":"","fcdoTitle":"","proto":"2026-10-15","uat":"2026-12-20","feedback":"2027-01-25","production":"2027-02-28","status":"Not started"},
+    {"category":"Services","product":"Lineage","scope":"Lineage confidence scoring","owner":"A. Rivera","fcdoId":"","fcdoTitle":"","proto":"2026-11-15","uat":"2027-01-25","feedback":"2027-02-28","production":"2027-03-31","status":"Not started"},
+    {"category":"UI","product":"Lineage","scope":"Table & job detail lineage tab","owner":"T. Alvarez","fcdoId":"","fcdoTitle":"","proto":"2026-01-10","uat":"2026-03-15","feedback":"2026-04-05","production":"2026-05-15","status":"Done"},
+    {"category":"Services","product":"Governance","scope":"Policy-as-code enforcement engine","owner":"R. Kim","fcdoId":"FCDO-1200","fcdoTitle":"Automated data-access governance","proto":"2026-07-01","uat":"2026-10-25","feedback":"2026-11-20","production":"2026-12-31","status":"In progress"},
+    {"category":"UI","product":"Governance","scope":"Access-request & entitlement console","owner":"C. Duarte","fcdoId":"","fcdoTitle":"","proto":"2026-12-01","uat":"2027-03-10","feedback":"2027-04-20","production":"2027-05-31","status":"Not started"},
+    {"category":"Services","product":"Governance","scope":"Data-access audit log service","owner":"R. Kim","fcdoId":"FCDO-1200","fcdoTitle":"Automated data-access governance","proto":"2026-06-15","uat":"2026-09-20","feedback":"2026-10-15","production":"2026-11-30","status":"In progress"},
+    {"category":"UI","product":"Governance","scope":"Policy authoring studio","owner":"C. Duarte","fcdoId":"","fcdoTitle":"","proto":"2026-11-01","uat":"2027-01-20","feedback":"2027-02-25","production":"2027-03-31","status":"Not started"},
+    {"category":"Services","product":"Governance","scope":"Entitlement reconciliation jobs","owner":"D. Feld","fcdoId":"","fcdoTitle":"","proto":"2026-05-15","uat":"2026-08-20","feedback":"2026-09-15","production":"2026-10-31","status":"At risk"},
+    {"category":"UI","product":"Governance","scope":"Approvals inbox & delegation","owner":"C. Duarte","fcdoId":"","fcdoTitle":"","proto":"2026-10-01","uat":"2026-12-15","feedback":"2027-01-20","production":"2027-02-28","status":"Not started"},
+    {"category":"Services","product":"Governance","scope":"Retention & purge policy engine","owner":"P. Ng","fcdoId":"FCDO-1225","fcdoTitle":"Records retention compliance","proto":"2026-12-15","uat":"2027-03-01","feedback":"2027-04-05","production":"2027-05-15","status":"Not started"},
+    {"category":"UI","product":"Governance","scope":"Governance posture dashboard","owner":"L. Novak","fcdoId":"","fcdoTitle":"","proto":"2026-08-01","uat":"2026-10-30","feedback":"2026-11-25","production":"2027-01-15","status":"In progress"},
+    {"category":"Services","product":"Governance","scope":"Consent & purpose registry","owner":"R. Kim","fcdoId":"","fcdoTitle":"","proto":"2026-11-20","uat":"2027-02-05","feedback":"2027-03-10","production":"2027-04-30","status":"Not started"},
+  ];
+
+  // Default product→area map for the SAMPLE data (used when a CSV row has no Area column).
+  DEFAULT_AREA_MAP = {
+    'Search':'Unified Discovery', 'Catalog':'Unified Discovery', 'Knowledge Graph':'Unified Discovery',
+    'Lineage':'Core Services', 'Governance':'Core Services',
+  };
+  // Areas & products are derived dynamically from whatever data is loaded (sample or CSV).
+  PREFERRED_AREAS = ['Unified Discovery','Core Services'];   // pinned to the front if present
+  KNOWN_AREA_META = {
+    'Unified Discovery': { accent:'var(--primary)', bandBg:'var(--primary-subtle)' },
+    'Core Services':     { accent:'var(--chart-3)', bandBg:'#eef2f6' },
+  };
+  AREA_PALETTE = ['var(--primary)','var(--chart-3)','var(--chart-1)','var(--chart-5)','var(--chart-2)'];
+  PRODUCT_PALETTE = ['var(--chart-1)','var(--chart-3)','var(--chart-2)','var(--chart-4)','var(--chart-5)','var(--info)','var(--teal-600)','var(--destructive)'];
+  STATUS_ORDER = ['Not started','In progress','At risk','Done'];
+  STATUS_META = {
+    'Done':        { bar:'var(--positive)',    bg:'var(--positive-subtle)',  fg:'#1f5d23' },
+    'In progress': { bar:'var(--primary)',     bg:'var(--primary-subtle)',   fg:'var(--primary-active)' },
+    'At risk':     { bar:'var(--warning)',     bg:'var(--warning-subtle)',   fg:'#b65300' },
+    'Not started': { bar:'var(--neutral-400)', bg:'var(--surface-subtle)',   fg:'var(--neutral-600)' },
+  };
+  CAT_META = {
+    'Services': { bg:'#eef2f6', fg:'var(--chart-3)' },
+    'UI':       { bg:'#e9f4f4', fg:'#276b6b' },
+  };
+
+  state = { view:'timeline', axis:'month', rows:null, fileName:null, areas:[], products:[], cats:[], statuses:[], owner:'', q:'', sortKey:'production', sortDir:'asc', tip:null, collapsedAreas:{}, collapsedProducts:{} };
+
+  toggleArea(area) { this.setState(s => ({ collapsedAreas: { ...s.collapsedAreas, [area]: !s.collapsedAreas[area] } })); }
+  toggleProduct(p) { this.setState(s => ({ collapsedProducts: { ...s.collapsedProducts, [p]: !s.collapsedProducts[p] } })); }
+
+  componentDidMount() {
+    // Restore a previously-imported CSV (persisted locally in the browser).
+    try {
+      const raw = localStorage.getItem('rm_rows_v1');
+      if (raw) {
+        const rows = JSON.parse(raw);
+        if (Array.isArray(rows) && rows.length) this.setState({ rows, fileName: localStorage.getItem('rm_file_v1') || 'Imported CSV' });
+      }
+    } catch (e) {}
+  }
+
+  // ---- axis is computed dynamically from the data range (see computeAxis) ----
+  MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+  TODAY = '2026-07-07';
+
+  isQuarterly() { return this.state.view === 'timeline' && this.state.axis === 'quarter'; }
+  segments() { return this._axis ? this._axis.count : 12; }
+
+  // month index absolute: year*12 + (month-1), with day fraction
+  mAbs(iso) { const [y,m,d] = iso.split('-').map(Number); const dim = new Date(y,m,0).getDate(); return y*12 + (m-1) + (d-1)/dim; }
+
+  // Build the axis (month or quarter cells) spanning the earliest→latest date in `rows`.
+  computeAxis(rows) {
+    const mode = this.isQuarterly() ? 'quarter' : 'month';
+    const vals = [];
+    rows.forEach(it => ['proto','uat','feedback','production'].forEach(k => { if (this.ISO_RE.test(it[k]||'')) vals.push(this.mAbs(it[k])); }));
+    let minM, maxM;
+    if (vals.length) { minM = Math.floor(Math.min(...vals)); maxM = Math.floor(Math.max(...vals)); }
+    else { minM = 2026*12; maxM = 2026*12 + 11; }
+    if (mode === 'quarter') {
+      const mToQ = a => { const y = Math.floor(a/12), m0 = a%12; return y*4 + Math.floor(m0/3); };
+      const startQ = mToQ(minM), endQ = mToQ(maxM);
+      return { mode, startQ, count: endQ - startQ + 1 };
+    }
+    return { mode, startM: minM, count: maxM - minM + 1 };
+  }
+
+  // fraction along the active axis for a given ISO date
+  dateFrac(iso) {
+    if (!iso || !this.ISO_RE.test(iso) || !this._axis) return null;
+    const ax = this._axis;
+    if (ax.mode === 'quarter') {
+      const [y,m,d] = iso.split('-').map(Number);
+      const dim = new Date(y,m,0).getDate();
+      const qAbs = y*4 + Math.floor((m-1)/3) + (((m-1)%3) + (d-1)/dim) / 3;
+      return Math.max(0, Math.min(ax.count, qAbs - ax.startQ));
+    }
+    return Math.max(0, Math.min(ax.count, this.mAbs(iso) - ax.startM));
+  }
+  pct(frac) { return (frac / this.segments()) * 100; }
+
+  fmtDate(iso) {
+    if (!iso) return '—';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; // assignee string
+    const [y,m,d] = iso.split('-').map(Number);
+    return `${this.MONTH_LABELS[m-1]} ${d}, ${String(y).slice(2)}`;
+  }
+  fmtLong(iso) {
+    if (!iso) return '—';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const [y,m,d] = iso.split('-').map(Number);
+    return `${this.MONTH_LABELS[m-1]} ${d}, ${y}`;
+  }
+  quarter(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+    const [y,m] = iso.split('-').map(Number);
+    return `Q${Math.ceil(m/3)} ${y}`;
+  }
+  dateTitle(iso) {
+    if (!iso) return '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+    const q = this.quarter(iso);
+    return this.fmtLong(iso) + (q ? '  ·  ' + q : '');
+  }
+
+  showTip(e, tip) { this.setState({ tip: { ...tip, x:e.clientX, y:e.clientY } }); }
+  moveTip(e) { if (this.state.tip) this.setState({ tip: { ...this.state.tip, x:e.clientX, y:e.clientY } }); }
+  hideTip() { if (this.state.tip) this.setState({ tip:null }); }
+
+  toggle(key, val) {
+    this.setState(s => {
+      const arr = s[key];
+      return { [key]: arr.includes(val) ? arr.filter(x=>x!==val) : [...arr, val] };
+    });
+  }
+
+  // ---- active dataset (imported CSV rows, else the built-in sample), normalized ----
+  rows() {
+    const src = (this.state.rows && this.state.rows.length) ? this.state.rows : this.DATA;
+    return src.map(r => this.normalize(r));
+  }
+  normalize(r) {
+    const product = (r.product || '').trim();
+    return {
+      category:  (r.category || '').trim(),
+      product,
+      scope:     (r.scope || '').trim(),
+      owner:     (r.owner || '').trim(),
+      fcdoId:    (r.fcdoId || '').trim(),
+      fcdoTitle: (r.fcdoTitle || '').trim(),
+      proto:     this.parseDate(r.proto),
+      uat:       this.parseDate(r.uat),
+      feedback:  this.parseDate(r.feedback),
+      production:this.parseDate(r.production),
+      status:    this.canonStatus(r.status),
+      area:      (r.area && r.area.trim()) || this.DEFAULT_AREA_MAP[product] || 'Unassigned',
+    };
+  }
+  parseDate(s) {
+    s = (s == null ? '' : String(s)).trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/); // US M/D/Y
+    if (m) { let [, a, b, y] = m; y = y.length === 2 ? '20' + y : y; return `${y}-${String(a).padStart(2,'0')}-${String(b).padStart(2,'0')}`; }
+    return s; // leave as-is (e.g. an assignee name for very-early items)
+  }
+  canonStatus(s) {
+    const t = (s || '').toLowerCase().trim();
+    if (!t) return 'Not started';
+    if (/(not.?started|planned|backlog|to.?do|upcoming|scheduled|^new$)/.test(t)) return 'Not started';
+    if (/(done|complete|released|shipped|live|ga\b)/.test(t)) return 'Done';
+    if (/(risk|blocked|delayed|slip|behind|off.?track)/.test(t)) return 'At risk';
+    if (/(progress|wip|active|in.?dev|building|started|ongoing)/.test(t)) return 'In progress';
+    return s; // unknown status — keep as typed
+  }
+  getStatusMeta(s) {
+    return this.STATUS_META[s] || { bar:'var(--neutral-400)', bg:'var(--surface-subtle)', fg:'var(--neutral-600)' };
+  }
+
+  // ---- derive area/product ordering + colors from the active dataset ----
+  taxonomy(rows) {
+    const uniqAreas = [...new Set(rows.map(r => r.area))];
+    const areaOrder = [
+      ...this.PREFERRED_AREAS.filter(a => uniqAreas.includes(a)),
+      ...uniqAreas.filter(a => !this.PREFERRED_AREAS.includes(a)),
+    ];
+    const productOrder = [];
+    areaOrder.forEach(a => rows.filter(r => r.area === a).forEach(r => { if (!productOrder.includes(r.product)) productOrder.push(r.product); }));
+    const productDot = {}; productOrder.forEach((p, i) => productDot[p] = this.PRODUCT_PALETTE[i % this.PRODUCT_PALETTE.length]);
+    const areaMeta = {}; areaOrder.forEach((a, i) => areaMeta[a] = this.KNOWN_AREA_META[a] || { accent:this.AREA_PALETTE[i % this.AREA_PALETTE.length], bandBg:'var(--surface-subtle)' });
+    const productArea = {}; rows.forEach(r => { productArea[r.product] = r.area; });
+    return { areaOrder, productOrder, productDot, areaMeta, productArea };
+  }
+
+  applyFilters(all) {
+    const { areas, products, cats, statuses, owner, q } = this.state;
+    const ql = q.trim().toLowerCase();
+    return all.filter(it => {
+      if (areas.length && !areas.includes(it.area)) return false;
+      if (products.length && !products.includes(it.product)) return false;
+      if (cats.length && !cats.includes(it.category)) return false;
+      if (statuses.length && !statuses.includes(it.status)) return false;
+      if (owner && it.owner !== owner) return false;
+      if (ql) {
+        const hay = (it.scope + ' ' + it.fcdoId + ' ' + it.fcdoTitle + ' ' + it.product + ' ' + it.area + ' ' + it.owner).toLowerCase();
+        if (!hay.includes(ql)) return false;
+      }
+      return true;
+    });
+  }
+
+  // ---- CSV import ----
+  csvRecords(text) {
+    text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const rows = []; let row = [], field = '', inQ = false, i = 0;
+    while (i < text.length) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') { if (text[i+1] === '"') { field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+        field += c; i++; continue;
+      }
+      if (c === '"') { inQ = true; i++; continue; }
+      if (c === ',') { row.push(field); field = ''; i++; continue; }
+      if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+      field += c; i++;
+    }
+    row.push(field); rows.push(row);
+    if (rows.length && rows[rows.length-1].length === 1 && rows[rows.length-1][0] === '') rows.pop();
+    return rows;
+  }
+  headerKey(h) {
+    const t = (h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!t) return '';
+    if (t.includes('category')) return 'category';
+    if (t === 'area' || t.includes('productarea') || t.includes('workstream') || t.includes('pillar') || t.includes('domain')) return 'area';
+    if (t.includes('scope')) return 'scope';
+    if (t.includes('fcdo') && t.includes('title')) return 'fcdoTitle';
+    if (t.includes('fcdo')) return 'fcdoId';
+    if (t.includes('owner') || t.includes('assignee') || t === 'dri' || t === 'lead') return 'owner';
+    if (t.includes('uat')) return 'uat';
+    if (t.includes('feedback')) return 'feedback';
+    if (t.includes('production') || t.includes('release') || t.includes('golive') || t.includes('goeslive')) return 'production';
+    if (t.includes('proto') || t.includes('design') || (t.includes('product') && t.includes('date'))) return 'proto';
+    if (t.includes('status')) return 'status';
+    if (t.includes('product')) return 'product';
+    return '';
+  }
+  parseCsv(text) {
+    const recs = this.csvRecords(text);
+    if (recs.length < 2) return [];
+    const idx = {};
+    recs[0].forEach((h, i) => { const k = this.headerKey(h); if (k && !(k in idx)) idx[k] = i; });
+    const get = (row, key) => idx[key] != null ? (row[idx[key]] || '').trim() : '';
+    const out = [];
+    for (let i = 1; i < recs.length; i++) {
+      const row = recs[i];
+      if (!row.length || row.every(c => !c || !c.trim())) continue;
+      const item = {
+        area:get(row,'area'), category:get(row,'category'), product:get(row,'product'), scope:get(row,'scope'), owner:get(row,'owner'),
+        fcdoId:get(row,'fcdoId'), fcdoTitle:get(row,'fcdoTitle'),
+        proto:get(row,'proto'), uat:get(row,'uat'), feedback:get(row,'feedback'), production:get(row,'production'),
+        status:get(row,'status'),
+      };
+      if (!item.product && !item.scope) continue;
+      out.push(item);
+    }
+    return out;
+  }
+  handleFile(e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = this.parseCsv(String(reader.result));
+        if (!parsed.length) { alert('No data rows found. Make sure the first line is a header row that includes at least Product and Scope Item columns.'); return; }
+        this.setState({ rows: parsed, fileName: f.name, areas:[], products:[], cats:[], statuses:[], owner:'', q:'' });
+        try { localStorage.setItem('rm_rows_v1', JSON.stringify(parsed)); localStorage.setItem('rm_file_v1', f.name); } catch (_) {}
+      } catch (err) { alert('Could not parse CSV: ' + err.message); }
+    };
+    reader.readAsText(f);
+  }
+  resetData() {
+    this.setState({ rows:null, fileName:null, areas:[], products:[], cats:[], statuses:[], owner:'', q:'' });
+    try { localStorage.removeItem('rm_rows_v1'); localStorage.removeItem('rm_file_v1'); } catch (e) {}
+  }
+  csvEscape(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  downloadTemplate() {
+    const headers = ['Area','Category','Product','Product Owner','Scope Item','FCDO Ask ID','FCDO Ask Title','Product / Design Date','UAT Date','User Feedback Date','Production Date','Status'];
+    const sample = this.DATA.map(r => [this.DEFAULT_AREA_MAP[r.product] || '', r.category, r.product, r.owner || '', r.scope, r.fcdoId, r.fcdoTitle, r.proto, r.uat, r.feedback, r.production, r.status]);
+    const csv = [headers, ...sample].map(r => r.map(v => this.csvEscape(v)).join(',')).join('\n');
+    const blob = new Blob([csv], { type:'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'roadmap-template.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  catStyleObj(cat) {
+    const m = this.CAT_META[cat] || this.CAT_META['UI'];
+    return { fontSize:'10px', fontWeight:700, color:m.fg, background:m.bg, padding:'2px 7px', borderRadius:'9999px', letterSpacing:'0.02em', whiteSpace:'nowrap', alignSelf:'flex-start' };
+  }
+  statusPillObj(status) {
+    const m = this.getStatusMeta(status);
+    return { display:'inline-flex', alignItems:'center', gap:'5px', fontSize:'11px', fontWeight:600, color:m.fg, background:m.bg, padding:'3px 9px', borderRadius:'9999px', whiteSpace:'nowrap' };
+  }
+
+  renderVals() {
+    const view = this.state.view;
+    const allRows = this.rows();
+    const tax = this.taxonomy(allRows);
+    const rows = this.applyFilters(allRows);
+
+    // ---- header stats (over the full active dataset) ----
+    const countBy = st => allRows.filter(d=>d.status===st).length;
+    const stats = [
+      { label:'Total', value:allRows.length, color:'var(--neutral-400)' },
+      { label:'In progress', value:countBy('In progress'), color:'var(--primary)' },
+      { label:'At risk', value:countBy('At risk'), color:'var(--warning)' },
+      { label:'Done', value:countBy('Done'), color:'var(--positive)' },
+      { label:'FCDO asks', value:allRows.filter(d=>d.fcdoId).length, color:'var(--chart-1)' },
+    ];
+
+    // ---- view tabs ----
+    const tabDef = [['timeline','Timeline','▤'],['board','Board','▦'],['table','Table','☰']];
+    const viewTabs = tabDef.map(([id,label,icon]) => {
+      const active = view===id;
+      return { label, icon, on:()=>this.setState({view:id}),
+        style:{ display:'inline-flex', alignItems:'center', gap:'7px', fontFamily:'var(--font-sans)', fontSize:'13px', fontWeight:600, cursor:'pointer', padding:'9px 16px', border:'none', background:'none', color: active?'var(--foreground)':'var(--muted-foreground)', borderBottom: active?'2px solid var(--primary)':'2px solid transparent', marginBottom:'-1px' } };
+    });
+
+    // ---- filter chips ----
+    const chipBase = (active, tint) => ({ display:'inline-flex', alignItems:'center', gap:'6px', fontFamily:'var(--font-sans)', fontSize:'12px', fontWeight:600, cursor:'pointer', padding:'4px 10px', borderRadius:'9999px', border:'1px solid', borderColor: active?'var(--primary)':'var(--border)', background: active?'var(--primary-subtle)':'var(--surface)', color: active?'var(--primary-active)':'var(--text-secondary)' });
+    const areaChips = tax.areaOrder.map(a => ({ label:a, dot:tax.areaMeta[a].accent, on:()=>this.toggle('areas',a), style:chipBase(this.state.areas.includes(a)) }));
+    const productChips = tax.productOrder.map(p => ({ label:p, dot:tax.productDot[p], on:()=>this.toggle('products',p), style:chipBase(this.state.products.includes(p)) }));
+    const uniqCats = [...new Set(allRows.map(r=>r.category).filter(Boolean))];
+    const catList = ['Services','UI'].filter(c=>uniqCats.includes(c)).concat(uniqCats.filter(c=>c!=='Services'&&c!=='UI'));
+    const catChips = catList.map(c => ({ label:c, on:()=>this.toggle('cats',c), style:chipBase(this.state.cats.includes(c)) }));
+    const presentStatuses = [...new Set(allRows.map(r=>r.status))];
+    const statusList = [...this.STATUS_ORDER.filter(s=>presentStatuses.includes(s)), ...presentStatuses.filter(s=>!this.STATUS_ORDER.includes(s))];
+    const statusChips = statusList.map(s => ({ label:s, dot:this.getStatusMeta(s).bar, on:()=>this.toggle('statuses',s), style:chipBase(this.state.statuses.includes(s)) }));
+
+    const owners = [...new Set(allRows.map(r=>r.owner).filter(Boolean))].sort();
+    const ownerOptions = [{ value:'', label:'All owners' }, ...owners.map(o=>({ value:o, label:o }))];
+    const filtersActive = this.state.areas.length||this.state.products.length||this.state.cats.length||this.state.statuses.length||this.state.owner||this.state.q;
+
+    // ---- dynamic axis: cells span the earliest → latest date across the filtered rows ----
+    this._axis = this.computeAxis(rows);
+    const ax = this._axis;
+    const months = [];
+    const cellBase = { padding:'8px 2px', textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'1px' };
+    if (ax.mode === 'quarter') {
+      for (let i=0; i<ax.count; i++) {
+        const qAbs = ax.startQ + i;
+        const y = Math.floor(qAbs/4), q = (qAbs%4) + 1;
+        const band = (y % 2 === 1);
+        const yearStart = (q === 1 && i > 0);
+        months.push({ label:'Q'+q, sub:String(y), labelColor:'var(--foreground)',
+          headStyle:{ ...cellBase, flex:1, borderRight:'1px solid var(--border)', borderLeft: yearStart ? '2px solid var(--border-strong)' : 'none', background: band ? 'var(--surface-subtle)' : 'transparent' },
+          gridStyle:{ flex:1, borderRight:'1px solid var(--border)', borderLeft: yearStart ? '2px solid var(--border-strong)' : 'none', background: band ? 'rgba(0,120,207,0.025)' : 'transparent' } });
+      }
+    } else {
+      for (let i=0; i<ax.count; i++) {
+        const mAbs = ax.startM + i;
+        const y = Math.floor(mAbs/12), m = mAbs%12;
+        const band = (y % 2 === 1);
+        const yearStart = (m === 0 && i > 0);
+        months.push({ label:this.MONTH_LABELS[m], sub:String(y), labelColor:'var(--foreground)',
+          headStyle:{ ...cellBase, flex:1, borderRight:'1px solid var(--border)', borderLeft: yearStart ? '2px solid var(--border-strong)' : 'none', background: band ? 'var(--surface-subtle)' : 'transparent' },
+          gridStyle:{ flex:1, borderRight:'1px solid var(--border)', borderLeft: yearStart ? '2px solid var(--border-strong)' : 'none', background: band ? 'rgba(0,120,207,0.025)' : 'transparent' } });
+      }
+    }
+
+    const todayFrac = this.dateFrac(this.TODAY);
+    const todayInRange = this.ISO_RE.test(this.TODAY) && this.mAbs(this.TODAY) >= (ax.mode==='quarter' ? (ax.startQ*3) : ax.startM) && todayFrac > 0 && todayFrac < ax.count;
+    const todayStyle = todayInRange
+      ? { position:'absolute', top:0, bottom:0, width:'2px', left:this.pct(todayFrac)+'%', background:'var(--primary)', opacity:0.5, zIndex:1 }
+      : { display:'none' };
+
+    // ---- build a timeline/board row object ----
+    const buildRow = (it) => {
+      const sm = this.getStatusMeta(it.status);
+      const protoF = this.dateFrac(it.proto);
+      const prodF = this.dateFrac(it.production);
+      const uatF = this.dateFrac(it.uat);
+      const startF = (protoF!=null?protoF:(uatF!=null?uatF:prodF)) ?? 0;
+      const endF = prodF!=null?prodF:startF+0.5;
+      const left = this.pct(startF);
+      const width = Math.max(this.pct(endF)-this.pct(startF), 1.4);
+      const barStyle = { position:'absolute', top:'50%', transform:'translateY(-50%)', height:'9px', left:left+'%', width:width+'%', background:sm.bar, opacity: it.status==='Not started'?0.55:0.9, borderRadius:'9999px', zIndex:2 };
+      const markers = [];
+      const tipFor = (label, iso, accent) => ({ accent, title:label, rows:[{ k:'Date', v:this.fmtLong(iso) }, { k:'Quarter', v:this.quarter(iso) || '—' }] });
+      const diamond = (frac, color, label, iso) => {
+        const tip = tipFor(label, iso, color);
+        return { onEnter:(e)=>this.showTip(e, tip), onMove:(e)=>this.moveTip(e), onLeave:()=>this.hideTip(),
+          style:{ position:'absolute', top:'50%', left:this.pct(frac)+'%', width:'10px', height:'10px', background:'#fff', border:'2px solid '+color, transform:'translate(-50%,-50%) rotate(45deg)', zIndex:3, cursor:'pointer' } };
+      };
+      if (uatF!=null) markers.push(diamond(uatF, 'var(--neutral-500)', 'UAT', it.uat));
+      if (this.dateFrac(it.feedback)!=null) markers.push(diamond(this.dateFrac(it.feedback), 'var(--info)', 'User feedback', it.feedback));
+      if (prodF!=null) {
+        const tip = tipFor('Production', it.production, sm.bar);
+        markers.push({ onEnter:(e)=>this.showTip(e, tip), onMove:(e)=>this.moveTip(e), onLeave:()=>this.hideTip(),
+          style:{ position:'absolute', top:'50%', left:this.pct(prodF)+'%', width:'12px', height:'12px', borderRadius:'9999px', background:sm.bar, border:'2px solid #fff', boxShadow:'0 0 0 1px '+sm.bar, transform:'translate(-50%,-50%)', zIndex:4, cursor:'pointer' } });
+      }
+      const barTip = { accent:sm.bar, title:it.status, rows:[
+        { k:'Product / Design', v:this.fmtLong(it.proto) },
+        { k:'UAT', v:this.fmtLong(it.uat) },
+        { k:'User feedback', v:this.fmtLong(it.feedback) },
+        { k:'Production', v:this.fmtLong(it.production) },
+      ] };
+      const ownerInitials = (it.owner||'').split(/\s+/).map(w=>w.replace(/[^A-Za-z]/g,'')[0]).filter(Boolean).slice(0,2).join('').toUpperCase();
+      return {
+        ...it, hasFcdo:!!it.fcdoId, noFcdo:!it.fcdoId, hasOwner:!!it.owner, noOwner:!it.owner, ownerInitials, dot:tax.productDot[it.product],
+        catStyle:this.catStyleObj(it.category), statusBar:sm.bar, statusPill:this.statusPillObj(it.status),
+        barStyle, markers,
+        onBarEnter:(e)=>this.showTip(e, barTip), onBarMove:(e)=>this.moveTip(e), onBarLeave:()=>this.hideTip(),
+        protoDate:this.fmtDate(it.proto), uatDate:this.fmtDate(it.uat), feedbackDate:this.fmtDate(it.feedback), prodDate:this.fmtDate(it.production),
+        protoTitle:this.dateTitle(it.proto), uatTitle:this.dateTitle(it.uat), feedbackTitle:this.dateTitle(it.feedback), prodTitle:this.dateTitle(it.production),
+        dateRows:[
+          { label:'Product / Design', value:this.fmtDate(it.proto), title:this.dateTitle(it.proto), valStyle:{ fontWeight:600, color:'var(--text-secondary)' } },
+          { label:'UAT', value:this.fmtDate(it.uat), title:this.dateTitle(it.uat), valStyle:{ fontWeight:600, color:'var(--text-secondary)' } },
+          { label:'User feedback', value:this.fmtDate(it.feedback), title:this.dateTitle(it.feedback), valStyle:{ fontWeight:600, color:'var(--text-secondary)' } },
+          { label:'Production', value:this.fmtDate(it.production), title:this.dateTitle(it.production), valStyle:{ fontWeight:700, color:sm.fg } },
+        ],
+      };
+    };
+
+    // ---- group by AREA → product (preserve order) ----
+    const countLabel = (n) => n + (n===1?' item':' items');
+    const cAreas = this.state.collapsedAreas, cProds = this.state.collapsedProducts;
+    const groupByArea = (list) => tax.areaOrder.map(area => {
+      const areaOpen = !cAreas[area];
+      const productGroups = tax.productOrder
+        .filter(p => tax.productArea[p]===area)
+        .map(p => ({ product:p, dot:tax.productDot[p], rows:list.filter(r=>r.product===p) }))
+        .filter(g => g.rows.length)
+        .map(g => ({ ...g, count:countLabel(g.rows.length),
+          open: !cProds[g.product], chevron: cProds[g.product] ? '▸' : '▾',
+          onToggle: () => this.toggleProduct(g.product) }));
+      const total = productGroups.reduce((n,g)=>n+g.rows.length, 0);
+      return { area, accent:tax.areaMeta[area].accent, bandBg:tax.areaMeta[area].bandBg, productGroups, count:countLabel(total),
+        open: areaOpen, chevron: areaOpen ? '▾' : '▸', onToggle: () => this.toggleArea(area) };
+    }).filter(a => a.productGroups.length);
+
+    const builtRows = rows.map(buildRow);
+    const timelineAreas = groupByArea(builtRows);
+    const boardAreas = groupByArea(builtRows);
+
+    // ---- global collapse / expand ----
+    const presentAreas = timelineAreas.map(a => a.area);
+    const presentProducts = [];
+    timelineAreas.forEach(a => a.productGroups.forEach(g => presentProducts.push(g.product)));
+    const anyCollapsed = presentAreas.some(a => cAreas[a]) || presentProducts.some(p => cProds[p]);
+    const collapseAll = () => {
+      if (anyCollapsed) { this.setState({ collapsedAreas:{}, collapsedProducts:{} }); }
+      else {
+        const ca = {}, cp = {};
+        presentAreas.forEach(a => ca[a] = true);
+        presentProducts.forEach(p => cp[p] = true);
+        this.setState({ collapsedAreas:ca, collapsedProducts:cp });
+      }
+    };
+
+    // ---- table (sortable) ----
+    const colDef = [['area','Area'],['product','Product'],['category','Category'],['scope','Scope item'],['owner','Owner'],['fcdoId','FCDO'],['proto','Product / Design'],['uat','UAT'],['feedback','User feedback'],['production','Production'],['status','Status']];
+    const { sortKey, sortDir } = this.state;
+    const columns = colDef.map(([key,label]) => ({ label, arrow: sortKey===key?(sortDir==='asc'?'▲':'▼'):'',
+      on:()=>this.setState(s=>({ sortKey:key, sortDir: s.sortKey===key && s.sortDir==='asc' ? 'desc':'asc' })),
+      style:{ padding:'11px 14px', textAlign:'left', fontSize:'11px', fontWeight:700, color:'var(--muted-foreground)', textTransform:'uppercase', letterSpacing:'0.03em', cursor:'pointer', whiteSpace:'nowrap', userSelect:'none' } }));
+    const statusRank = { 'Not started':0,'In progress':1,'At risk':2,'Done':3 };
+    const sorted = [...builtRows].sort((a,b) => {
+      let av, bv;
+      if (sortKey==='status') { av=statusRank[a.status]; bv=statusRank[b.status]; }
+      else if (sortKey==='area') { av=tax.areaOrder.indexOf(a.area); bv=tax.areaOrder.indexOf(b.area); }
+      else if (sortKey==='product') { av=tax.productOrder.indexOf(a.product); bv=tax.productOrder.indexOf(b.product); }
+      else { av=(a[sortKey]||''); bv=(b[sortKey]||''); }
+      if (av<bv) return sortDir==='asc'?-1:1;
+      if (av>bv) return sortDir==='asc'?1:-1;
+      return 0;
+    });
+
+    return {
+      periodLabel:'2026 — 2027', updatedLabel:'Jul 7, 2026',
+      stats, viewTabs, areaChips, productChips, catChips, statusChips,
+      q:this.state.q, onSearch:(e)=>this.setState({q:e.target.value}),
+      owner:this.state.owner, ownerOptions, onOwner:(e)=>this.setState({owner:e.target.value}),
+      clearFilters:()=>this.setState({areas:[],products:[],cats:[],statuses:[],owner:'',q:''}),
+      clearColor: filtersActive ? 'var(--primary)' : 'var(--neutral-300)',
+      isTimeline:view==='timeline', isBoard:view==='board', isTable:view==='table',
+      isQuarter:this.isQuarterly(),
+      axisTabs:[['month','Month'],['quarter','Quarter']].map(([id,label])=>({ label, on:()=>this.setState({axis:id}),
+        style:{ fontFamily:'var(--font-sans)', fontSize:'12px', fontWeight:600, cursor:'pointer', padding:'5px 12px', border:'none', borderRadius:'7px',
+          background: this.state.axis===id ? 'var(--surface)' : 'transparent', color: this.state.axis===id ? 'var(--foreground)' : 'var(--muted-foreground)',
+          boxShadow: this.state.axis===id ? 'var(--shadow-1)' : 'none' } })),
+      timelineMinWidth: Math.max(640, 300 + ax.count * (ax.mode==='quarter' ? 96 : 66)) + 'px',
+      printPdf:()=>window.print(),
+      printSubtitle:(view==='timeline' ? (this.isQuarterly()?'Timeline — quarterly':'Timeline — monthly') : {board:'Board view',table:'Table view'}[view]) + ' · 2026 — 2027',
+      shownCount:rows.length, totalCount:allRows.length,
+      months, todayStyle, timelineAreas, boardAreas,
+      collapseAll, collapseAllLabel: anyCollapsed ? 'Expand all' : 'Collapse all', collapseAllIcon: anyCollapsed ? '⊞' : '⊟',
+      showCollapse: view==='timeline' || view==='board',
+      columns, tableRows:sorted,
+      statusLegend:statusList.map(s=>({label:s,color:this.getStatusMeta(s).bar})),
+      isEmpty: rows.length===0,
+      // ---- hover tooltip ----
+      hasTip: !!this.state.tip,
+      tip: this.state.tip || { accent:'var(--primary)', title:'', rows:[] },
+      tipStyle: this.state.tip
+        ? { position:'fixed', left:this.state.tip.x+'px', top:this.state.tip.y+'px', transform:'translate(-50%,-135%)',
+            background:'var(--surface)', border:'1px solid var(--border)', boxShadow:'var(--shadow-overlay)',
+            borderRadius:'8px', padding:'9px 11px', zIndex:10100, pointerEvents:'none', minWidth:'170px' }
+        : { display:'none' },
+      // ---- CSV import / data source ----
+      fileRef:(el)=>{ this._file = el; },
+      onFile:(e)=>this.handleFile(e),
+      importClick:()=>{ if (this._file) this._file.click(); },
+      downloadTemplate:()=>this.downloadTemplate(),
+      resetData:()=>this.resetData(),
+      dataSource: this.state.fileName || 'Sample data',
+      sourceIcon: this.state.fileName ? '●' : '○',
+      sourceColor: this.state.fileName ? 'var(--primary-active)' : 'var(--muted-foreground)',
+      sourceBg: this.state.fileName ? 'var(--primary-subtle)' : 'var(--surface-subtle)',
+      sourceBorder: this.state.fileName ? 'var(--blue-200)' : 'var(--border)',
+      canReset: !!this.state.fileName,
+    };
+  }
+}
+</script>
+</body>
+</html>
